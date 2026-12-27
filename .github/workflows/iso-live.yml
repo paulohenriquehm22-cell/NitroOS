@@ -19,7 +19,7 @@ jobs:
           cp -r /usr/share/archiso/configs/releng /tmp/nitro
           sed -i 's/iso_name=.*/iso_name="nitroos"/' /tmp/nitro/profiledef.sh
           sed -i 's/iso_label=.*/iso_label="NITROOS"/' /tmp/nitro/profiledef.sh
-          printf '\n[endeavouros]\nSigLevel = Optional TrustAll\nServer = https://mirror.alpix.eu/endeavouros/repo/$repo/$arch\n' >> /tmp/nitro/pacman.conf
+          printf '\n[alg-repo]\nSigLevel = Optional TrustAll\nServer = https://arch-linux-gui.github.io/$repo/$arch\n' >> /tmp/nitro/pacman.conf
           printf 'plasma-desktop\nsddm\nkonsole\ndolphin\ncalamares\ngrub\nefibootmgr\nnetworkmanager\nfirefox\n' >> /tmp/nitro/packages.x86_64
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
