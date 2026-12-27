@@ -1,0 +1,23 @@
+name: Fazer ISO NitroOS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Criar ISO
+        run: |
+          mkdir -p output
+          sudo podman run --rm --privileged \
+            -v ./output:/output \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type anaconda-iso \
+            ghcr.io/paulohenriquehm22-cell/nitroos:latest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NitroOS-ISO
+          path: output/**/*.iso
