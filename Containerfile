@@ -14,5 +14,9 @@ COPY visual/nitro-boot.sh /usr/bin/nitro-boot
 RUN chmod +x /usr/bin/nitro-*
 
 # Identidade NitroOS
-RUN printf 'NAME="NitroOS"\nPRETTY_NAME="NitroOS"\nID=nitroos\nID_LIKE=fedora\nVERSION_ID="1"\nHOME_URL="https://github.com/paulohenriquehm22-cell/NitroOS"\n' > /usr/lib/os-release
+RUN printf 'NAME="NitroOS"\nPRETTY_NAME="NitroOS"\nID=nitroos\nVERSION_ID="1"\nHOME_URL="https://github.com/paulohenriquehm22-cell/NitroOS"\n' > /usr/lib/os-release
 RUN echo "nitroos" > /etc/hostname
+
+# Esconder outros nomes
+RUN dnf remove -y fedora-logos fedora-release-notes 2>/dev/null; true
+RUN printf 'GRUB_DISTRIBUTOR="NitroOS"\n' >> /etc/default/grub
