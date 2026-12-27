@@ -1,0 +1,4 @@
+Loja NitroOS - inspirada na loja do Manjaro, mas universal
+Fontes: Flathub, Arch, AUR, Manjaro, Debian, Ubuntu, Fedora, AppImage
+Um app aparece uma vez, seletor do lado escolhe a fonte
+Se nao escolher, NitroOS escolhe a melhor sozinho
