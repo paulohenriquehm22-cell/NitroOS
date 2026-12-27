@@ -41,6 +41,9 @@ jobs:
           cp visual/plymouth/nitro/* /tmp/nitro/airootfs/usr/share/plymouth/themes/nitro/
           mkdir -p /tmp/nitro/airootfs/usr/share/backgrounds
           cp visual/wallpaper.png /tmp/nitro/airootfs/usr/share/backgrounds/nitro.png
+          mkdir -p /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants
+          printf '[Unit]\nDescription=Ligar loja Nitro na Flathub\nAfter=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/bin/flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo\n[Install]\nWantedBy=multi-user.target\n' > /tmp/nitro/airootfs/etc/systemd/system/nitro-loja.service
+          ln -sf ../nitro-loja.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/nitro-loja.service
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
       - uses: actions/upload-artifact@v4
