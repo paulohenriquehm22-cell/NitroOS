@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+import sys, subprocess, json, urllib.request, urllib.parse
+def existe_pacman(n):
+    return subprocess.run(['pacman','-Si',n], capture_output=True).returncode == 0
+def procura_arch(n):
+    try:
+        url = 'https://archlinux.org/packages/search/json/?q=' + urllib.parse.quote(n)
+        dados = json.load(urllib.request.urlopen(url, timeout=10))
+        r = dados.get('results', [])
+        return r[0]['pkgname'] if r else None
+    except Exception:
+        return None
+def procura_flathub(n):
+    try:
+        req = urllib.request.Request('https://flathub.org/api/v2/search',
+            data=json.dumps({'query': n}).encode(),
+            headers={'Content-Type':'application/json'})
+        dados = json.load(urllib.request.urlopen(req, timeout=10))
+        hits = dados.get('hits', [])
+        return hits[0]['app_id'] if hits else None
+    except Exception:
+        return None
+nome = sys.argv[1] if len(sys.argv) > 1 else ''
+if not nome:
+    print('Nitro: me fala o nome do programa'); sys.exit(1)
+print(f'Nitro: procurando {nome}...')
+if existe_pacman(nome):
+    print(f'Nitro: achei {nome}, instalando')
+    sys.exit(subprocess.run(['sudo','pacman','-S','--needed',nome]).returncode)
+achado = procura_arch(nome)
+if achado:
+    print(f'Nitro: entendi, aqui ele se chama {achado}, instalando')
+    sys.exit(subprocess.run(['sudo','pacman','-S','--needed',achado]).returncode)
+flat = procura_flathub(nome)
+if flat:
+    print(f'Nitro: achei na loja universal {flat}, instalando')
+    sys.exit(subprocess.run(['flatpak','install','-y','flathub',flat]).returncode)
+print('Nitro: nao achei. Conecta no Wi-Fi pra eu pesquisar melhor?')

@@ -1,0 +1,8 @@
+#!/bin/bash
+case "$1" in
+  install) shift; exec nitro-pkg "$@" ;;
+  uninstall) shift; exec flatpak uninstall -y "$@" ;;
+  search) shift; exec flatpak search "$@" ;;
+  upgrade) exec flatpak update -y ;;
+  *) exec nitro-pkg "$@" ;;
+esac

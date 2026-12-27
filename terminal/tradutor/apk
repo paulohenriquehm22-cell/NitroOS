@@ -1,0 +1,9 @@
+#!/bin/bash
+case "$1" in
+  install|add|-S) shift; exec nitro-pkg "$@" ;;
+  remove|purge|del|uninstall) shift; exec sudo pacman -Rns "$@" ;;
+  update) exec sudo pacman -Sy ;;
+  upgrade) exec sudo pacman -Syu ;;
+  search) shift; exec pacman -Ss "$@" ;;
+  *) exec nitro-pkg "$@" ;;
+esac
