@@ -1,0 +1,21 @@
+#!/bin/bash
+placa=$(lspci | grep -iE 'vga|3d' | grep -i nvidia)
+if [ -z "$placa" ]; then
+  echo "Nitro: AMD ou Intel, driver ja vem pronto"
+  exit 0
+fi
+echo "Nitro: achei $placa"
+case "$placa" in
+  *RTX*|*"GTX 16"*)
+    echo "Nitro: placa nova, driver aberto"
+    sudo pacman -S --needed --noconfirm nvidia-open nvidia-utils lib32-nvidia-utils ;;
+  *"GTX 10"*|*"GTX 9"*|*"GTX 750"*|*"GTX 745"*)
+    echo "Nitro: placa Maxwell/Pascal, driver 580"
+    sudo pacman -S --needed --noconfirm nvidia-580xx-dkms nvidia-580xx-utils lib32-nvidia-580xx-utils linux-headers dkms ;;
+  *"GTX 7"*|*"GTX 6"*|*"GT 7"*|*"GT 6"*)
+    echo "Nitro: placa Kepler, driver 470"
+    sudo pacman -S --needed --noconfirm nvidia-470xx-dkms nvidia-470xx-utils lib32-nvidia-470xx-utils linux-headers dkms ;;
+  *)
+    echo "Nitro: placa muito antiga, fico no driver livre que ja funciona" ;;
+esac
+echo "Nitro: pronto, reinicia pra valer"

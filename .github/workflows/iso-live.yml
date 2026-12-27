@@ -34,6 +34,7 @@ jobs:
       - name: Colocar tradutor e visual na ISO
         run: |
           mkdir -p /tmp/nitro/airootfs/usr/local/bin
+          cp drivers/nitro-driver /tmp/nitro/airootfs/usr/local/bin/
           cp terminal/nitro-pkg /tmp/nitro/airootfs/usr/local/bin/
           cp terminal/tradutor/* /tmp/nitro/airootfs/usr/local/bin/
           chmod +x /tmp/nitro/airootfs/usr/local/bin/*
