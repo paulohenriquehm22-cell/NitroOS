@@ -12,3 +12,7 @@ COPY modos/nitro-turbo.sh /usr/bin/nitro-turbo
 COPY visual/nitro-boot.sh /usr/bin/nitro-boot
 
 RUN chmod +x /usr/bin/nitro-*
+
+# Identidade NitroOS
+RUN printf 'NAME="NitroOS"\nPRETTY_NAME="NitroOS"\nID=nitroos\nID_LIKE=fedora\nVERSION_ID="1"\nHOME_URL="https://github.com/paulohenriquehm22-cell/NitroOS"\n' > /usr/lib/os-release
+RUN echo "nitroos" > /etc/hostname
