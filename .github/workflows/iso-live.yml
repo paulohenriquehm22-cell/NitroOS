@@ -45,6 +45,9 @@ jobs:
           mkdir -p /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants
           printf '[Unit]\nDescription=Ligar loja Nitro na Flathub\nAfter=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/bin/flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo\n[Install]\nWantedBy=multi-user.target\n' > /tmp/nitro/airootfs/etc/systemd/system/nitro-loja.service
           ln -sf ../nitro-loja.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/nitro-loja.service
+          printf '[Unit]\nDescription=Nitro detecta driver sozinho\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/nitro-driver\n[Install]\nWantedBy=multi-user.target\n' > /tmp/nitro/airootfs/etc/systemd/system/nitro-driver.service
+          ln -sf ../nitro-driver.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/nitro-driver.service
+          printf '\n[chaotic-aur]\nSigLevel = Optional TrustAll\nServer = https://cdn-mirror.chaotic.cx/chaotic-aur/$arch\n' >> /tmp/nitro/airootfs/etc/pacman.conf
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
       - uses: actions/upload-artifact@v4

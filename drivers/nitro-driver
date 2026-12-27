@@ -1,4 +1,6 @@
 #!/bin/bash
+[ -f /var/lib/nitro-driver.done ] && exit 0
+sudo pacman -Sy --noconfirm || exit 0
 placa=$(lspci | grep -iE 'vga|3d' | grep -i nvidia)
 if [ -z "$placa" ]; then
   echo "Nitro: AMD ou Intel, driver ja vem pronto"
@@ -19,3 +21,5 @@ case "$placa" in
     echo "Nitro: placa muito antiga, fico no driver livre que ja funciona" ;;
 esac
 echo "Nitro: pronto, reinicia pra valer"
+
+sudo touch /var/lib/nitro-driver.done
