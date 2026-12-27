@@ -1,0 +1,4 @@
+Logo oficial NitroOS
+N branco grande, moderno, com cortes, fundo preto
+Boot: tela preta, N no meio, tracinho carregando embaixo
+Sem texto, sem animacao maluca
