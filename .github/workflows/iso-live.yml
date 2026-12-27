@@ -1,0 +1,34 @@
+name: Fazer ISO Live NitroOS
+on:
+  workflow_dispatch:
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          pacman -Syu --noconfirm archiso git
+          cp -r /usr/share/archiso/configs/releng /tmp/nitro
+          sed -i 's/iso_name=.*/iso_name="nitroos"/' /tmp/nitro/profiledef.sh
+          sed -i 's/iso_label=.*/iso_label="NITROOS"/' /tmp/nitro/profiledef.sh
+          cat >> /tmp/nitro/packages.x86_64 << 'PKGS'
+          plasma-desktop
+          sddm
+          konsole
+          dolphin
+          calamares
+          grub
+          efibootmgr
+          networkmanager
+          firefox
+          PKGS
+      - name: Montar ISO live
+        run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NitroOS-Live-ISO
+          path: /tmp/out/*.iso
