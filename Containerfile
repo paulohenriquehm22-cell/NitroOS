@@ -1,5 +1,9 @@
 FROM quay.io/fedora/fedora-bootc:latest
 
+# Tela do NitroOS (leve, barra embaixo)
+RUN dnf install -y plasma-desktop sddm konsole dolphin && dnf clean all
+RUN systemctl enable sddm
+
 # Copia as pecas do NitroOS pra dentro do sistema
 COPY nitro-detect.sh /usr/bin/nitro-detect
 COPY terminal/nitro-terminal.sh /usr/bin/nitro-terminal
