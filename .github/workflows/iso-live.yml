@@ -75,6 +75,8 @@ jobs:
           echo 'nitro:100000:65536' > /tmp/nitro/airootfs/etc/subgid
           echo 'file_permissions+=(["/usr/local/bin/nitro-abrir"]="0:0:755")' >> /tmp/nitro/profiledef.sh
           ln -sf /usr/lib/systemd/system/cups.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/cups.service
+          printf '%%wheel ALL=(ALL:ALL) ALL\n' > /tmp/nitro/airootfs/etc/sudoers.d/nitro
+          sed -i 's/^wheel:x:\([0-9]*\):.*/wheel:x:\1:nitro/' /tmp/nitro/airootfs/etc/group
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
       - uses: actions/upload-artifact@v4

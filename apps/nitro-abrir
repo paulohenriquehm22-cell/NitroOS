@@ -9,8 +9,11 @@ try:
         data=json.dumps({'query': sys.argv[1]}).encode(),
         headers={'Content-Type': 'application/json'})
     hits = json.load(urllib.request.urlopen(req, timeout=8)).get('hits', [])
-    if hits:
-        print(hits[0]['name'] + '|' + hits[0]['app_id'])
+    n = lambda s: ''.join(c for c in s.lower() if c.isalnum())
+    for h in hits:
+        if n(h['name']) == n(sys.argv[1]):
+            print(h['name'] + '|' + h['app_id'])
+            break
 except Exception:
     pass
 PY
@@ -18,7 +21,7 @@ PY
 if [ -n "$achado" ]; then
   app_nome=${achado%%|*}
   app_id=${achado##*|}
-  if kdialog --title NitroOS --yesno "Achei o $app_nome na loja, versao oficial e segura.\nInstalar essa em vez do arquivo baixado?"; then
+  if kdialog --title NitroOS --yesno "Achei o $app_nome na loja, na Flathub.\nInstalar essa em vez do arquivo baixado?"; then
     kdialog --title NitroOS --passivepopup "Instalando $app_nome da loja" 10
     if flatpak install -y flathub "$app_id" > ~/nitro-instalacao.log 2>&1; then
       kdialog --title NitroOS --msgbox "Pronto! Procure o $app_nome no menu."
@@ -28,7 +31,7 @@ if [ -n "$achado" ]; then
     exit 0
   fi
 fi
-kdialog --title NitroOS --yesno "Nao achei versao oficial na loja.\nTentar instalar o $nome do jeito compativel?\nSo continue se confiar no site de onde baixou." || exit 0
+kdialog --title NitroOS --yesno "Tentar instalar o $nome do jeito compativel?\nSo continue se confiar no site de onde baixou." || exit 0
 kdialog --title NitroOS --passivepopup "Instalando, pode demorar alguns minutos" 10
 caixa() {
   distrobox list | grep -qw "$1" || distrobox create -Y -n "$1" -i "$2"
@@ -37,7 +40,7 @@ vinho() {
   export WINEPREFIX="$HOME/Windows"
   mkdir -p "$WINEPREFIX"
   wineboot -u >/dev/null 2>&1
-  ln -sfn "$HOME/Windows" "$WINEPREFIX/dosdevices/z:"
+  ln -sfn "$HOME/Windows" "$WINEPREFIX/dosdevices/w:"
   ln -sfn drive_c "$WINEPREFIX/C"
   wine "$@"
 }
