@@ -59,6 +59,11 @@ jobs:
             echo "  [\"/usr/local/bin/$(basename $f)\"]=\"0:0:755\"" >> /tmp/nitro/profiledef.sh
           done
           echo ')' >> /tmp/nitro/profiledef.sh
+          printf 'LANG=pt_BR.UTF-8\n' > /tmp/nitro/airootfs/etc/locale.conf
+          printf 'KEYMAP=br-abnt2\n' > /tmp/nitro/airootfs/etc/vconsole.conf
+          ln -sf /usr/share/zoneinfo/America/Sao_Paulo /tmp/nitro/airootfs/etc/localtime
+          mkdir -p /tmp/nitro/airootfs/home/nitro/.config
+          printf '[Layout]\nLayoutList=br\nUse=true\n' > /tmp/nitro/airootfs/home/nitro/.config/kxkbrc
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
       - uses: actions/upload-artifact@v4
