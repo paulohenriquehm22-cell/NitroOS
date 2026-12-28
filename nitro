@@ -1,0 +1,108 @@
+#!/bin/bash
+# NitroOS: um arquivo, qualquer Linux vira Nitro
+set -u
+. /etc/os-release
+[ -f /run/ostree-booted ] && imutavel=1 || imutavel=0
+case "$ID" in
+  ubuntu|debian|linuxmint|pop) base=debian; usb=dialout;;
+  fedora|bazzite|silverblue|kinoite) base=fedora; usb=dialout;;
+  arch|manjaro|endeavouros|cachyos) base=arch; usb=uucp;;
+  *) base=outro; usb=dialout;;
+esac
+D="$HOME/.local/share/nitro"; B="$HOME/.local/bin"; A="$HOME/.local/share/applications"
+mkdir -p "$D" "$B" "$A"
+pergunta(){ if command -v kdialog>/dev/null; then kdialog --title NitroOS --yesno "$1";
+  elif command -v zenity>/dev/null; then zenity --question --title=NitroOS --text="$1";
+  else echo -e "$1"; read -rp "Aceita? (s/n) " r; [ "$r" = s ]; fi; }
+avisa(){ if command -v kdialog>/dev/null; then kdialog --title NitroOS --msgbox "$1";
+  elif command -v zenity>/dev/null; then zenity --info --title=NitroOS --text="$1";
+  else echo -e "$1"; fi; }
+
+if [ "${1:-}" = limpar ]; then
+  pergunta "Limpar disco?\nCache antigo, runtimes sem uso, logs velhos, miniaturas.\nNao apago teus arquivos nem a lixeira." || exit 0
+  antes=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+  flatpak uninstall --unused -y 2>/dev/null; rm -rf ~/.cache/thumbnails/*
+  [ $imutavel = 0 ] && pkexec sh -c 'journalctl --vacuum-time=7d; case '$base' in debian) apt-get clean;; fedora) dnf clean packages;; arch) pacman -Sc --noconfirm;; esac'
+  depois=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+  avisa "Pronto! Liberei $((depois-antes)) GB."; exit 0
+fi
+
+pergunta "Transformar em NitroOS?\n\nTeu sistema: $PRETTY_NAME\nEntra: visual Nitro, tema escuro, Steam, Lutris, permissoes, Modos e Turbo, dois cliques pra .exe e .AppImage, limpeza de disco$([ $imutavel = 0 ] && echo ', boot com o N, compressao de memoria e USB').\nQuem atualiza continua sendo o $NAME.\n\nAceitar?" || exit 0
+
+# fundo do sistema, so onde da
+if [ $imutavel = 0 ]; then
+  case $base in
+    debian) pkexec sh -c 'apt-get update && apt-get install -y flatpak wine' ;;
+    fedora) pkexec dnf install -y flatpak wine ;;
+    arch) pkexec pacman -S --needed --noconfirm flatpak wine ;;
+  esac
+fi
+
+# loja e apps, igual em todo Linux
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+for app in com.valvesoftware.Steam net.lutris.Lutris com.github.tchx84.Flatseal; do
+  flatpak info "$app" >/dev/null 2>&1 || flatpak install --user -y flathub "$app"
+done
+
+# papel de parede gerado na hora, sem baixar nada
+python3 - "$D/wallpaper.png" << 'PY' 2>/dev/null
+import sys
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new('RGB', (1920,1080), (10,10,18)); d = ImageDraw.Draw(img)
+    for i in range(1080): d.line([(0,i),(1920,i)], fill=(10+i//40, 8, 18+i//25))
+    try: f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 420)
+    except: f = ImageFont.load_default()
+    d.text((760,300), 'N', font=f, fill=(0,220,255))
+    img.save(sys.argv[1])
+except Exception: pass
+PY
+
+# dois cliques e modos
+cat > "$B/nitro-abrir" << 'EOF'
+#!/bin/bash
+f="$1"
+case "${f,,}" in
+  *.exe|*.msi) wine "$f" ;;
+  *.appimage) chmod +x "$f"; "$f" ;;
+  *) xdg-open "$f" ;;
+esac
+EOF
+cat > "$B/nitro-modo" << 'EOF'
+#!/bin/bash
+case "${1:-}" in
+  turbo) powerprofilesctl set performance 2>/dev/null; kdialog --msgbox "Turbo ligado" 2>/dev/null || notify-send "Turbo ligado";;
+  leve) powerprofilesctl set power-saver 2>/dev/null; notify-send "Modo leve";;
+  *) notify-send "Nitro" "Use: nitro-modo turbo ou leve";;
+esac
+EOF
+chmod +x "$B/nitro-abrir" "$B/nitro-modo"
+atalho(){ printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\nCategories=System;\n' "$1" "$2" "$3" > "$A/$4"; }
+atalho "Abrir com Nitro" "$B/nitro-abrir %f" system-run nitro-abrir.desktop
+atalho "Modos Nitro" "$B/nitro-modo turbo" speedometer nitro-modo.desktop
+atalho "Permissoes Nitro" "flatpak run com.github.tchx84.Flatseal" preferences-system-privacy nitro-permissoes.desktop
+atalho "Limpar disco Nitro" "$B/nitro limpar" user-trash nitro-limpar.desktop
+cp "$0" "$B/nitro" 2>/dev/null; chmod +x "$B/nitro"
+for m in application/x-msdownload application/x-msi application/vnd.appimage application/x-iso9660-appimage; do
+  xdg-mime default nitro-abrir.desktop "$m" 2>/dev/null; done
+
+# visual
+case "${XDG_CURRENT_DESKTOP:-}" in
+  *KDE*) plasma-apply-wallpaperimage "$D/wallpaper.png" 2>/dev/null; plasma-apply-colorscheme BreezeDark 2>/dev/null;;
+  *GNOME*) gsettings set org.gnome.desktop.background picture-uri "file://$D/wallpaper.png"
+           gsettings set org.gnome.desktop.interface color-scheme prefer-dark;;
+esac
+
+# boot, memoria e USB, so onde o sistema deixa
+if [ $imutavel = 0 ] && command -v plymouth-set-default-theme >/dev/null; then
+  pkexec sh -c '
+    mkdir -p /usr/share/plymouth/themes/nitro
+    printf "[Plymouth Theme]\nName=Nitro\nModuleName=script\n[script]\nImageDir=/usr/share/plymouth/themes/nitro\nScriptFile=/usr/share/plymouth/themes/nitro/nitro.script\n" > /usr/share/plymouth/themes/nitro/nitro.plymouth
+    printf "Window.SetBackgroundTopColor(0.04,0.04,0.07);\nWindow.SetBackgroundBottomColor(0.04,0.04,0.07);\n" > /usr/share/plymouth/themes/nitro/nitro.script
+    plymouth-set-default-theme -R nitro 2>/dev/null || plymouth-set-default-theme nitro
+    printf "[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n" > /etc/systemd/zram-generator.conf
+    systemctl start systemd-zram-setup@zram0.service 2>/dev/null
+    usermod -aG '$usb' '$USER'
+    case '$base' in debian) update-initramfs -u;; arch) mkinitcpio -P;; fedora) dracut -f;; esac'
+fi
+avisa "Pronto! Teu $NAME virou NitroOS."
