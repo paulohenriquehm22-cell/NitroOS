@@ -1,0 +1,69 @@
+#!/bin/bash
+set -u
+RAIZ=$(cd "$(dirname "$0")/.." && pwd)
+. /etc/os-release
+case "$ID" in
+  ubuntu|debian|linuxmint|pop) base=debian; grupo_usb=dialout ;;
+  fedora) base=fedora; grupo_usb=dialout ;;
+  arch|manjaro|endeavouros) base=arch; grupo_usb=uucp ;;
+  *) base=outro; grupo_usb=dialout ;;
+esac
+LOG="$HOME/.local/share/nitro"; mkdir -p "$LOG"
+anota() { grep -q "^$1=" "$LOG/desfazer.txt" 2>/dev/null || echo "$1=$2" >> "$LOG/desfazer.txt"; }
+pergunta() {
+  if command -v kdialog >/dev/null; then kdialog --title NitroOS --yesno "$1"
+  elif command -v zenity >/dev/null; then zenity --question --title=NitroOS --text="$1"
+  else echo -e "$1"; read -rp "Aceita? (s/n) " r; [ "$r" = s ]; fi
+}
+avisa() {
+  if command -v kdialog >/dev/null; then kdialog --title NitroOS --msgbox "$1"
+  elif command -v zenity >/dev/null; then zenity --info --title=NitroOS --text="$1"
+  else echo -e "$1"; fi
+}
+if [ "${1:-}" = limpar ]; then
+  pergunta "Limpar disco?\nTiro cache antigo, runtimes sem uso, logs velhos e miniaturas.\nNao apago teus arquivos nem a lixeira." || exit 0
+  antes=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+  flatpak uninstall --unused -y 2>/dev/null
+  rm -rf ~/.cache/thumbnails/*
+  pkexec sh -c 'journalctl --vacuum-time=7d; case "'$base'" in debian) apt-get clean;; fedora) dnf clean packages;; arch) pacman -Sc --noconfirm;; esac'
+  depois=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+  avisa "Pronto! Liberei $((depois-antes)) GB."
+  exit 0
+fi
+[ -f /run/ostree-booted ] && { avisa "Sistema imutavel ($PRETTY_NAME), nele so apps. Entra na proxima versao."; exit 0; }
+pergunta "Transformar em NitroOS?\n\nSistema: $PRETTY_NAME\nBoot com o N, papel de parede, tema escuro, loja com Steam, Lutris e Flatseal, Modos e Turbo, dois cliques pra .exe e .AppImage, compressao de memoria e permissao USB.\nAnoto tudo antes, tem Desfazer.\nQuem atualiza continua sendo o $NAME.\n\nAceitar?" || exit 0
+case $base in
+  debian) pkexec sh -c 'apt-get update && apt-get install -y flatpak wine kdialog distrobox podman' ;;
+  fedora) pkexec dnf install -y flatpak wine kdialog distrobox podman ;;
+  arch) pkexec pacman -S --needed --noconfirm flatpak wine kdialog distrobox podman ;;
+esac
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+for app in com.valvesoftware.Steam net.lutris.Lutris com.github.tchx84.Flatseal; do
+  flatpak info --user "$app" >/dev/null 2>&1 && anota "flatpak:$app" ja-tinha || anota "flatpak:$app" instalei
+  flatpak install --user -y flathub "$app"
+done
+mkdir -p ~/.local/bin ~/.local/share/applications
+cp "$RAIZ/apps/nitro-abrir" "$RAIZ/modos/nitro-modo" ~/.local/bin/ 2>/dev/null
+chmod +x ~/.local/bin/nitro-abrir ~/.local/bin/nitro-modo 2>/dev/null
+sed 's#/usr/local/bin/nitro-modo#nitro-modo#' "$RAIZ/modos/nitro-modo.desktop" > ~/.local/share/applications/nitro-modo.desktop 2>/dev/null
+printf '[Desktop Entry]\nType=Application\nName=Permissoes Nitro\nExec=flatpak run com.github.tchx84.Flatseal\nIcon=preferences-system-privacy\nCategories=System;\n' > ~/.local/share/applications/nitro-permissoes.desktop
+printf '[Desktop Entry]\nType=Application\nName=Limpar disco Nitro\nExec=%s/transformar/nitro-transformar limpar\nIcon=user-trash\nCategories=System;\n' "$RAIZ" > ~/.local/share/applications/nitro-limpar.desktop
+sed "s#Exec=/usr/local/bin/nitro-abrir#Exec=$HOME/.local/bin/nitro-abrir#" "$RAIZ/apps/nitro-abrir.desktop" > ~/.local/share/applications/nitro-abrir.desktop
+for m in application/x-msdownload application/x-msi application/vnd.appimage application/x-iso9660-appimage; do
+  xdg-mime default nitro-abrir.desktop "$m" 2>/dev/null
+done
+case "${XDG_CURRENT_DESKTOP:-}" in
+  *KDE*) plasma-apply-wallpaperimage "$RAIZ/visual/wallpaper.png" 2>/dev/null; plasma-apply-colorscheme BreezeDark 2>/dev/null ;;
+  *GNOME*) gsettings set org.gnome.desktop.background picture-uri "file://$RAIZ/visual/wallpaper.png"; gsettings set org.gnome.desktop.interface color-scheme prefer-dark ;;
+esac
+anota tema-boot "$(plymouth-set-default-theme 2>/dev/null || echo nenhum)"
+pkexec sh -c '
+  mkdir -p /usr/share/plymouth/themes/nitro
+  cp "'"$RAIZ"'/visual/plymouth/nitro/"* /usr/share/plymouth/themes/nitro/
+  plymouth-set-default-theme -R nitro 2>/dev/null || plymouth-set-default-theme nitro
+  printf "[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n" > /etc/systemd/zram-generator.conf
+  systemctl start systemd-zram-setup@zram0.service 2>/dev/null
+  usermod -aG '"$grupo_usb"' '"$USER"'
+  case "'"$base"'" in debian) update-initramfs -u;; arch) mkinitcpio -P;; fedora) dracut -f;; esac
+'
+avisa "Pronto! Virou NitroOS.\nSai e entra de novo pra valer o USB.\nReinicia pra ver o boot com o N."
