@@ -1,0 +1,32 @@
+#!/bin/bash
+f=$(realpath "$1")
+nome=$(basename "$f")
+kdialog --title NitroOS --yesno "Instalar $nome?\nSó continue se confiar no site de onde baixou." || exit 0
+kdialog --title NitroOS --passivepopup "Instalando, pode demorar alguns minutos" 10
+caixa() {
+  distrobox list | grep -qw "$1" || distrobox create -Y -n "$1" -i "$2"
+}
+instalar() {
+  case "${f,,}" in
+    *.appimage)
+      mkdir -p ~/Applications ~/.local/share/applications &&
+      cp "$f" ~/Applications/ && chmod +x ~/Applications/"$nome" &&
+      printf '[Desktop Entry]\nType=Application\nName=%s\nExec="%s"\n' "${nome%.*}" "$HOME/Applications/$nome" > ~/.local/share/applications/"${nome%.*}".desktop ;;
+    *.flatpakref) flatpak install -y --from "$f" ;;
+    *.flatpak) flatpak install -y "$f" ;;
+    *.deb)
+      caixa nitro-debian docker.io/library/debian:stable &&
+      distrobox enter nitro-debian -- sh -c 'sudo apt-get update && sudo apt-get install -y "$1" && p=$(dpkg-deb -f "$1" Package) && for d in $(dpkg -L "$p" | grep "\.desktop$"); do distrobox-export --app "$(basename "$d" .desktop)"; done' sh "$f" ;;
+    *.rpm)
+      caixa nitro-fedora registry.fedoraproject.org/fedora:latest &&
+      distrobox enter nitro-fedora -- sh -c 'sudo dnf install -y "$1" && p=$(rpm -qp --qf "%{NAME}" "$1") && for d in $(rpm -ql "$p" | grep "\.desktop$"); do distrobox-export --app "$(basename "$d" .desktop)"; done' sh "$f" ;;
+    *.exe) wine "$f" ;;
+    *.msi) wine msiexec /i "$f" ;;
+    *) return 1 ;;
+  esac
+}
+if instalar > ~/nitro-instalacao.log 2>&1; then
+  kdialog --title NitroOS --msgbox "Pronto! Procure o programa no menu."
+else
+  kdialog --title NitroOS --error "Não consegui instalar. Detalhes em nitro-instalacao.log"
+fi

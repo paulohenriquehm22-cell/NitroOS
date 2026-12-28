@@ -64,6 +64,17 @@ jobs:
           ln -sf /usr/share/zoneinfo/America/Sao_Paulo /tmp/nitro/airootfs/etc/localtime
           mkdir -p /tmp/nitro/airootfs/home/nitro/.config
           printf '[Layout]\nLayoutList=br\nUse=true\n' > /tmp/nitro/airootfs/home/nitro/.config/kxkbrc
+          printf 'distrobox\npodman\nkdialog\nfuse2\n' >> /tmp/nitro/packages.x86_64
+          mkdir -p /tmp/nitro/airootfs/usr/local/bin /tmp/nitro/airootfs/usr/share/applications /tmp/nitro/airootfs/etc/xdg
+          cp apps/nitro-abrir /tmp/nitro/airootfs/usr/local/bin/
+          cp apps/nitro-abrir.desktop /tmp/nitro/airootfs/usr/share/applications/
+          echo '[Default Applications]' > /tmp/nitro/airootfs/etc/xdg/mimeapps.list
+          for m in vnd.debian.binary-package x-rpm vnd.appimage x-iso9660-appimage vnd.flatpak.ref vnd.flatpak x-msdownload x-msi; do
+            echo "application/$m=nitro-abrir.desktop" >> /tmp/nitro/airootfs/etc/xdg/mimeapps.list
+          done
+          echo 'nitro:100000:65536' > /tmp/nitro/airootfs/etc/subuid
+          echo 'nitro:100000:65536' > /tmp/nitro/airootfs/etc/subgid
+          echo 'file_permissions+=(["/usr/local/bin/nitro-abrir"]="0:0:755")' >> /tmp/nitro/profiledef.sh
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
       - uses: actions/upload-artifact@v4
