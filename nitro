@@ -79,6 +79,12 @@ EOF
 chmod +x "$B/nitro-abrir" "$B/nitro-modo"
 atalho(){ printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\nCategories=System;\n' "$1" "$2" "$3" > "$A/$4"; }
 atalho "Abrir com Nitro" "$B/nitro-abrir %f" system-run nitro-abrir.desktop
+if flatpak info io.github.kolunmi.Bazaar >/dev/null 2>&1; then loja="flatpak run io.github.kolunmi.Bazaar"
+elif command -v bazaar >/dev/null; then loja=bazaar
+elif command -v plasma-discover >/dev/null; then loja=plasma-discover
+elif command -v gnome-software >/dev/null; then loja=gnome-software
+else flatpak install --user -y flathub io.github.kolunmi.Bazaar; loja="flatpak run io.github.kolunmi.Bazaar"; fi
+atalho "Loja Nitro" "$loja" system-software-install nitro-loja.desktop
 atalho "Modos Nitro" "$B/nitro-modo turbo" speedometer nitro-modo.desktop
 atalho "Permissoes Nitro" "flatpak run com.github.tchx84.Flatseal" preferences-system-privacy nitro-permissoes.desktop
 atalho "Limpar disco Nitro" "$B/nitro limpar" user-trash nitro-limpar.desktop
