@@ -31,6 +31,10 @@ mount --mkdir "${P[0]}" /mnt/boot/efi
 
 sed '/^\[alg-repo\]/,/^$/d' /etc/pacman.conf > /tmp/pacman.conf
 mapfile -t PK < <(grep -vE '^\s*(#|$)|mkinitcpio-archiso|calamares' /etc/nitro/pacotes)
+pacman --config /tmp/pacman.conf -Sy --noconfirm archlinux-keyring chaotic-keyring
+pacman --config /tmp/pacman.conf -Slq > /tmp/existem
+for x in "${PK[@]}"; do grep -qxF "$x" /tmp/existem || echo "aviso: pacote $x sumiu, pulando"; done
+mapfile -t PK < <(printf '%s\n' "${PK[@]}" | grep -xFf /tmp/existem)
 pacstrap -K -C /tmp/pacman.conf /mnt "${PK[@]}" sudo btrfs-progs snapper snap-pac grub-btrfs inotify-tools btrfs-assistant
 cp /tmp/pacman.conf /mnt/etc/pacman.conf
 
