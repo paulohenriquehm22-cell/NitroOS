@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+trap 'echo "ERRO na linha $LINENO. Tire uma foto da tela."; read -r' ERR
+[ -d /sys/firmware/efi ] || { echo "Ligue em modo UEFI"; read -r; exit 1; }
+ping -c1 archlinux.org >/dev/null 2>&1 || { echo "Conecte no Wi-Fi e abra de novo"; read -r; exit 1; }
+lsblk -dpo NAME,SIZE,MODEL,TRAN
+read -rp "Disco para instalar (ex: /dev/sda): " D
+[ "$(lsblk -dno TYPE "$D")" = disk ] || exit 1
+live=$(findmnt -no SOURCE /run/archiso/bootmnt || true)
+[[ -n $live && $live == "$D"* ]] && { echo "Esse é o pendrive!"; read -r; exit 1; }
+read -rp "TUDO em $D sera apagado. Digite APAGAR: " ok
+[ "$ok" = APAGAR ] || exit 0
+read -rp "Nome de usuario (minusculas): " U
+[[ $U =~ ^[a-z][a-z0-9_-]*$ ]] || { echo "Nome invalido"; read -r; exit 1; }
+read -rsp "Senha: " S; echo
+read -rsp "Repita a senha: " S2; echo
+[ -n "$S" ] && [ "$S" = "$S2" ] || { echo "Senhas diferentes"; read -r; exit 1; }
+
+sgdisk -Z "$D"
+sgdisk -n1:0:+1G -t1:ef00 -n2:0:0 -t2:8300 "$D"
+udevadm settle
+mapfile -t P < <(lsblk -lnpo NAME "$D" | tail -n +2)
+mkfs.fat -F32 "${P[0]}"
+mkfs.btrfs -f "${P[1]}"
+mount "${P[1]}" /mnt
+for s in @ @home @snapshots @log @pkg; do btrfs subvolume create /mnt/$s; done
+umount /mnt
+m() { mount --mkdir -o "compress=zstd,subvol=$1" "${P[1]}" "$2"; }
+m @ /mnt; m @home /mnt/home; m @log /mnt/var/log; m @pkg /mnt/var/cache/pacman/pkg
+mount --mkdir "${P[0]}" /mnt/boot/efi
+
+sed '/^\[alg-repo\]/,/^$/d' /etc/pacman.conf > /tmp/pacman.conf
+mapfile -t PK < <(grep -vE '^\s*(#|$)|mkinitcpio-archiso|calamares' /etc/nitro/pacotes)
+pacstrap -K -C /tmp/pacman.conf /mnt "${PK[@]}" sudo btrfs-progs snapper snap-pac grub-btrfs inotify-tools btrfs-assistant
+cp /tmp/pacman.conf /mnt/etc/pacman.conf
+
+for f in /usr/local/bin/* /usr/share/applications/nitro*.desktop /etc/xdg/mimeapps.list /etc/xdg/kdeglobals /etc/systemd/system/nitro-* /etc/systemd/zram-generator.conf /usr/share/backgrounds/nitro.png; do
+  [ -e "$f" ] && cp -a --parents "$f" /mnt/
+done
+rm -f /mnt/usr/share/applications/nitro-instalar.desktop /mnt/usr/local/bin/nitro-instalar
+
+arch-chroot /mnt snapper --no-dbus -c root create-config /
+btrfs subvolume delete /mnt/.snapshots
+mkdir /mnt/.snapshots
+m @snapshots /mnt/.snapshots
+genfstab -U /mnt | sed -E 's/subvolid=[0-9]+,//' > /mnt/etc/fstab
+
+echo 'pt_BR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
+echo 'LANG=pt_BR.UTF-8' > /mnt/etc/locale.conf
+echo 'KEYMAP=br-abnt2' > /mnt/etc/vconsole.conf
+echo nitroos > /mnt/etc/hostname
+ln -sf /usr/share/zoneinfo/America/Sao_Paulo /mnt/etc/localtime
+mkdir -p /mnt/etc/skel/.config
+printf '[Layout]\nLayoutList=br\nUse=true\n' > /mnt/etc/skel/.config/kxkbrc
+echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/nitro
+chmod 440 /mnt/etc/sudoers.d/nitro
+arch-chroot /mnt useradd -m -G wheel "$U"
+printf '%s:%s\n' "$U" "$S" | arch-chroot /mnt chpasswd
+
+sed -i 's/^HOOKS=.*/HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems grub-btrfs-overlayfs)/' /mnt/etc/mkinitcpio.conf
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="NitroOS"/' /mnt/etc/default/grub
+arch-chroot /mnt sh -c 'locale-gen && pacman-key --populate archlinux chaotic && mkinitcpio -P && grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=NitroOS && grub-mkconfig -o /boot/grub/grub.cfg'
+for s in NetworkManager sddm bluetooth cups power-profiles-daemon grub-btrfsd snapper-cleanup.timer nitro-loja nitro-driver nitro-atualiza.timer; do
+  arch-chroot /mnt systemctl enable "$s" || echo "aviso: $s nao ativou"
+done
+echo "Pronto! Reinicie e tire o pendrive."; read -r
