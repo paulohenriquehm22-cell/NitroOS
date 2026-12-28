@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Modos Nitro
+Exec=/usr/local/bin/nitro-modo
+Icon=speedometer
+Categories=System;

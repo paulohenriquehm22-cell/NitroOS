@@ -77,6 +77,18 @@ jobs:
           ln -sf /usr/lib/systemd/system/cups.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/cups.service
           printf '%%wheel ALL=(ALL:ALL) ALL\n' > /tmp/nitro/airootfs/etc/sudoers.d/nitro
           sed -i 's/^wheel:x:\([0-9]*\):.*/wheel:x:\1:nitro/' /tmp/nitro/airootfs/etc/group
+          printf 'zram-generator\npython-gobject\n' >> /tmp/nitro/packages.x86_64
+          A=/tmp/nitro/airootfs
+          mkdir -p $A/usr/local/bin $A/usr/share/applications $A/etc/systemd/system/timers.target.wants
+          cp modos/nitro-modo $A/usr/local/bin/
+          cp modos/nitro-modo.desktop $A/usr/share/applications/
+          echo 'file_permissions+=(["/usr/local/bin/nitro-modo"]="0:0:755")' >> /tmp/nitro/profiledef.sh
+          printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' > $A/etc/systemd/zram-generator.conf
+          ln -sf /usr/lib/systemd/system/power-profiles-daemon.service $A/etc/systemd/system/multi-user.target.wants/
+          printf '[Unit]\nDescription=NitroOS atualiza apps\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/bin/flatpak update --system -y --noninteractive\n' > $A/etc/systemd/system/nitro-atualiza.service
+          printf '[Timer]\nOnBootSec=10min\nOnUnitActiveSec=1d\n[Install]\nWantedBy=timers.target\n' > $A/etc/systemd/system/nitro-atualiza.timer
+          ln -sf ../nitro-atualiza.timer $A/etc/systemd/system/timers.target.wants/
+          find /tmp/nitro/syslinux /tmp/nitro/efiboot /tmp/nitro/grub -type f \( -name '*.cfg' -o -name '*.conf' \) -exec sed -i 's/Arch Linux/NitroOS/g' {} +
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
       - uses: actions/upload-artifact@v4

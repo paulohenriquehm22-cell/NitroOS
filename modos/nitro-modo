@@ -1,0 +1,17 @@
+#!/bin/bash
+conf="$HOME/.config/nitro-manter.txt"
+[ -f "$conf" ] || printf 'konsole\nsteam\nlutris\n' > "$conf"
+m=${1:-$(kdialog --title NitroOS --menu "Escolha o modo" economico "Econômico" equilibrado "Equilibrado" desempenho "Desempenho" turbo "Turbo (fecha apps)" manter "Apps que o Turbo não fecha")} || exit 0
+perfil() { powerprofilesctl set "$1" || { kdialog --error "Este PC não tem esse modo"; exit 1; }; }
+case $m in
+  economico) perfil power-saver ;;
+  equilibrado) perfil balanced ;;
+  desempenho) perfil performance ;;
+  manter) novo=$(kdialog --textinputbox "Um app por linha" "$(cat "$conf")") && echo "$novo" > "$conf" ;;
+  turbo)
+    kdialog --warningyesno "O Turbo vai fechar os apps. Salve seu trabalho. Continuar?" || exit 0
+    powerprofilesctl set performance
+    systemctl --user list-units 'app-*' --type=service,scope --state=running --no-legend --plain |
+      awk '{print $1}' | grep -v '@autostart' | grep -viFf <(grep . "$conf") |
+      while read -r u; do systemctl --user stop "$u"; done ;;
+esac
