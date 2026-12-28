@@ -33,6 +33,14 @@ kdialog --title NitroOS --passivepopup "Instalando, pode demorar alguns minutos"
 caixa() {
   distrobox list | grep -qw "$1" || distrobox create -Y -n "$1" -i "$2"
 }
+vinho() {
+  export WINEPREFIX="$HOME/Windows"
+  mkdir -p "$WINEPREFIX"
+  wineboot -u >/dev/null 2>&1
+  ln -sfn "$HOME/Windows" "$WINEPREFIX/dosdevices/z:"
+  ln -sfn drive_c "$WINEPREFIX/C"
+  wine "$@"
+}
 instalar() {
   case "${f,,}" in
     *.appimage)
@@ -47,8 +55,8 @@ instalar() {
     *.rpm)
       caixa nitro-fedora registry.fedoraproject.org/fedora:latest &&
       distrobox enter nitro-fedora -- sh -c 'sudo dnf install -y "$1" && p=$(rpm -qp --qf "%{NAME}" "$1") && for d in $(rpm -ql "$p" | grep "\.desktop$"); do distrobox-export --app "$(basename "$d" .desktop)"; done' sh "$f" ;;
-    *.exe) wine "$f" ;;
-    *.msi) wine msiexec /i "$f" ;;
+    *.exe) vinho "$f" ;;
+    *.msi) vinho msiexec /i "$f" ;;
     *) return 1 ;;
   esac
 }
