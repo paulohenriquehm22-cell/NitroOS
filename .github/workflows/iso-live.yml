@@ -19,14 +19,13 @@ jobs:
           sed -i 's/iso_application=.*/iso_application="NitroOS Live"/' /tmp/nitro/profiledef.sh
           printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /tmp/nitro/pacman.conf
           printf '\n[alg-repo]\nSigLevel = Optional TrustAll\nServer = https://arch-linux-gui.github.io/$repo/$arch\n' >> /tmp/nitro/pacman.conf
-          printf 'plasma-desktop\nsddm\nkonsole\ndolphin\ncalamares\ngrub\nefibootmgr\nnetworkmanager\nfirefox\ndiscover\npackagekit-qt6\nflatpak\nwine-staging\nwinetricks\nsteam\nlutris\nhydra-launcher-bin\nproton-ge-custom-bin\nprotonup-qt\ngame-devices-udev\nantimicrox\nmesa\nlib32-mesa\nvulkan-intel\nvulkan-radeon\nlib32-vulkan-intel\nlib32-vulkan-radeon\nxf86-video-amdgpu\nxf86-video-intel\nxf86-video-nouveau\nbluez\nbluez-utils\npipewire\npipewire-pulse\nwireplumber\nplasma-pa\nplasma-nm\npower-profiles-daemon\nlinux-firmware\nsof-firmware\nintel-ucode\namd-ucode\npython\npython-pip\njdk-openjdk\nglibc-locales\nnoto-fonts\nnoto-fonts-emoji\n' >> /tmp/nitro/packages.x86_64
+          printf 'plasma-desktop\nsddm\nkonsole\ndolphin\ncalamares\ngrub\nefibootmgr\nnetworkmanager\nfirefox\ndiscover\npackagekit-qt6\nflatpak\nwine-staging\nwinetricks\nsteam\nlutris\nhydra-launcher-bin\nproton-ge-custom-bin\nprotonup-qt\ngame-devices-udev\nantimicrox\nmesa\nlib32-mesa\nvulkan-intel\nvulkan-radeon\nlib32-vulkan-intel\nlib32-vulkan-radeon\nxf86-video-amdgpu\nxf86-video-intel\nxf86-video-nouveau\nbluez\nbluez-utils\npipewire\npipewire-pulse\nwireplumber\nplasma-pa\nplasma-nm\npower-profiles-daemon\nlinux-firmware\nsof-firmware\nintel-ucode\namd-ucode\npython\npython-pip\njdk-openjdk\nglibc-locales\ncups\ncups-pdf\nhplip\ngutenprint\nfoomatic-db-gutenprint-ppds\nsystem-config-printer\nnoto-fonts\nnoto-fonts-emoji\n' >> /tmp/nitro/packages.x86_64
           mkdir -p /tmp/nitro/airootfs/etc/sddm.conf.d /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants /tmp/nitro/airootfs/home/nitro/.config /tmp/nitro/airootfs/etc/xdg /tmp/nitro/airootfs/etc/sudoers.d
           printf '[Autologin]\nUser=nitro\nSession=plasma\n' > /tmp/nitro/airootfs/etc/sddm.conf.d/nitro.conf
           printf 'nitro:x:1000:1000:Nitro:/home/nitro:/bin/bash\n' >> /tmp/nitro/airootfs/etc/passwd
-          printf 'nitro::19000:0:99999:7:::\n' >> /tmp/nitro/airootfs/etc/shadow
+          printf "nitro:$(openssl passwd -6 nitro):19000:0:99999:7:::\n" >> /tmp/nitro/airootfs/etc/shadow
           printf 'nitro:x:1000:\nwheel:x:998:nitro\naudio:x:995:nitro\nvideo:x:986:nitro\n' >> /tmp/nitro/airootfs/etc/group
-          printf 'nitro ALL=(ALL) NOPASSWD: ALL\n' > /tmp/nitro/airootfs/etc/sudoers.d/nitro
-          printf '[General]\nColorScheme=BreezeDark\n[Icons]\nTheme=breeze-dark\n' > /tmp/nitro/airootfs/etc/xdg/kdeglobals
+                    printf '[General]\nColorScheme=BreezeDark\n[Icons]\nTheme=breeze-dark\n' > /tmp/nitro/airootfs/etc/xdg/kdeglobals
           ln -sf /usr/lib/systemd/system/sddm.service /tmp/nitro/airootfs/etc/systemd/system/display-manager.service
           ln -sf /usr/lib/systemd/system/NetworkManager.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service
           ln -sf /usr/lib/systemd/system/bluetooth.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/bluetooth.service
@@ -75,6 +74,7 @@ jobs:
           echo 'nitro:100000:65536' > /tmp/nitro/airootfs/etc/subuid
           echo 'nitro:100000:65536' > /tmp/nitro/airootfs/etc/subgid
           echo 'file_permissions+=(["/usr/local/bin/nitro-abrir"]="0:0:755")' >> /tmp/nitro/profiledef.sh
+          ln -sf /usr/lib/systemd/system/cups.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/cups.service
       - name: Montar ISO live
         run: mkarchiso -v -w /tmp/work -o /tmp/out /tmp/nitro
       - uses: actions/upload-artifact@v4
