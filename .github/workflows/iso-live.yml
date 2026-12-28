@@ -29,7 +29,7 @@ jobs:
           ln -sf /usr/lib/systemd/system/sddm.service /tmp/nitro/airootfs/etc/systemd/system/display-manager.service
           ln -sf /usr/lib/systemd/system/NetworkManager.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service
           ln -sf /usr/lib/systemd/system/bluetooth.service /tmp/nitro/airootfs/etc/systemd/system/multi-user.target.wants/bluetooth.service
-          printf '\nfile_permissions+=(\n  ["/home/nitro"]="1000:1000:755"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d/nitro"]="0:0:440"\n)\n' >> /tmp/nitro/profiledef.sh
+          printf '\nfile_permissions+=(\n  ["/home/nitro/"]="1000:1000:755"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d/nitro"]="0:0:440"\n)\n' >> /tmp/nitro/profiledef.sh
       - name: Colocar tradutor e visual na ISO
         run: |
           mkdir -p /tmp/nitro/airootfs/usr/local/bin
